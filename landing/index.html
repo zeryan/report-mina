@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Mina — Control Operacional para Pequeña Minería</title>
+  <meta name="description" content="Controla costos, ingresos y margen operacional de tu faena minera desde el celular. Para pequeña y mediana minería en Chile.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --amber-50: #fffbeb; --amber-100: #fef3c7; --amber-200: #fde68a;
+      --amber-400: #fbbf24; --amber-500: #f59e0b; --amber-600: #d97706;
+      --amber-700: #b45309; --amber-800: #92400e; --amber-900: #78350f;
+      --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb;
+      --gray-300: #d1d5db; --gray-400: #9ca3af; --gray-500: #6b7280;
+      --gray-600: #4b5563; --gray-700: #374151; --gray-800: #1f2937; --gray-900: #111827;
+      --emerald-500: #10b981; --emerald-600: #059669;
+      --red-500: #ef4444;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, sans-serif; color: var(--gray-800); line-height: 1.6; background: var(--gray-50); -webkit-font-smoothing: antialiased; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, var(--gray-900) 0%, var(--amber-900) 50%, var(--gray-900) 100%);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden; padding: 2rem 1rem;
+    }
+    .hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .hero-content { position: relative; z-index: 1; text-align: center; max-width: 800px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(251,191,36,0.15); border: 1px solid rgba(251,191,36,0.3);
+      color: var(--amber-400); padding: 0.4rem 1rem; border-radius: 100px;
+      font-size: 0.8rem; font-weight: 600; margin-bottom: 1.5rem; letter-spacing: 0.05em;
+    }
+    .hero h1 { color: white; font-size: clamp(2.2rem, 6vw, 4rem); font-weight: 900; line-height: 1.1; margin-bottom: 1rem; }
+    .hero h1 span { color: var(--amber-400); }
+    .hero p { color: var(--gray-400); font-size: clamp(1rem, 2.5vw, 1.25rem); max-width: 600px; margin: 0 auto 2rem; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.9rem 2rem; border-radius: 12px; font-weight: 700;
+      font-size: 1rem; text-decoration: none; transition: all 0.2s; border: none; cursor: pointer;
+    }
+    .btn-primary { background: var(--amber-500); color: var(--gray-900); box-shadow: 0 4px 14px rgba(245,158,11,0.4); }
+    .btn-primary:hover { background: var(--amber-400); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(245,158,11,0.5); }
+    .btn-outline { background: transparent; color: white; border: 2px solid rgba(255,255,255,0.3); }
+    .btn-outline:hover { border-color: white; background: rgba(255,255,255,0.1); }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      background: white; border-bottom: 1px solid var(--gray-200);
+      padding: 1.5rem 1rem; display: flex; justify-content: center; gap: 3rem; flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--amber-700); }
+    .stat-label { font-size: 0.8rem; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* ── SECTIONS ── */
+    section { padding: 5rem 1rem; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .section-title {
+      text-align: center; margin-bottom: 3rem;
+    }
+    .section-title h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800; color: var(--gray-900); margin-bottom: 0.5rem; }
+    .section-title p { color: var(--gray-500); font-size: 1.05rem; max-width: 600px; margin: 0 auto; }
+
+    /* ── FEATURES ── */
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+    .feature-card {
+      background: white; border: 1px solid var(--gray-200); border-radius: 16px;
+      padding: 2rem; transition: all 0.3s;
+    }
+    .feature-card:hover { border-color: var(--amber-300); box-shadow: 0 8px 30px rgba(180,83,9,0.08); transform: translateY(-4px); }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--amber-100), var(--amber-200));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 1rem;
+    }
+    .feature-card h3 { font-size: 1.1rem; font-weight: 700; color: var(--gray-900); margin-bottom: 0.5rem; }
+    .feature-card p { color: var(--gray-500); font-size: 0.95rem; }
+
+    /* ── CÓMO FUNCIONA ── */
+    .steps { display: flex; flex-direction: column; gap: 2rem; max-width: 700px; margin: 0 auto; }
+    .step {
+      display: flex; gap: 1.5rem; align-items: flex-start;
+      background: white; border: 1px solid var(--gray-200); border-radius: 16px; padding: 1.5rem;
+    }
+    .step-number {
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+      background: var(--amber-600); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 800;
+    }
+    .step h3 { font-weight: 700; color: var(--gray-900); margin-bottom: 0.3rem; }
+    .step p { color: var(--gray-500); font-size: 0.9rem; }
+
+    /* ── PRICING ── */
+    .pricing-section { background: var(--gray-900); color: white; }
+    .pricing-section .section-title h2 { color: white; }
+    .pricing-section .section-title p { color: var(--gray-400); }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; max-width: 900px; margin: 0 auto; }
+    .price-card {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px; padding: 2rem; text-align: center; position: relative;
+    }
+    .price-card.featured {
+      border-color: var(--amber-500); background: rgba(251,191,36,0.08);
+      box-shadow: 0 0 40px rgba(245,158,11,0.15);
+    }
+    .price-card.featured::before {
+      content: 'POPULAR'; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: var(--amber-500); color: var(--gray-900); padding: 0.2rem 1rem;
+      border-radius: 100px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em;
+    }
+    .price-name { font-size: 1.1rem; font-weight: 700; color: var(--gray-300); margin-bottom: 0.5rem; }
+    .price-value { font-size: 2.5rem; font-weight: 900; color: white; }
+    .price-value span { font-size: 1rem; font-weight: 500; color: var(--gray-400); }
+    .price-desc { color: var(--gray-400); font-size: 0.85rem; margin: 0.5rem 0 1.5rem; }
+    .price-features { list-style: none; text-align: left; margin-bottom: 2rem; }
+    .price-features li {
+      padding: 0.5rem 0; font-size: 0.9rem; color: var(--gray-300);
+      display: flex; align-items: center; gap: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .price-features li::before { content: '✓'; color: var(--amber-400); font-weight: 700; }
+    .price-btn {
+      width: 100%; padding: 0.8rem; border-radius: 10px; font-weight: 700; font-size: 0.95rem;
+      border: none; cursor: pointer; transition: all 0.2s;
+    }
+    .price-btn-primary { background: var(--amber-500); color: var(--gray-900); }
+    .price-btn-primary:hover { background: var(--amber-400); }
+    .price-btn-outline { background: transparent; color: white; border: 2px solid rgba(255,255,255,0.2); }
+    .price-btn-outline:hover { border-color: white; }
+
+    /* ── FORMULARIO ── */
+    .form-section { background: linear-gradient(135deg, var(--amber-50), white); }
+    .form-container {
+      max-width: 560px; margin: 0 auto;
+      background: white; border: 1px solid var(--gray-200); border-radius: 20px;
+      padding: 2.5rem; box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+    }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--gray-700); margin-bottom: 0.3rem; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 0.75rem 1rem; border: 1.5px solid var(--gray-300);
+      border-radius: 10px; font-size: 0.95rem; font-family: inherit;
+      transition: border-color 0.2s; background: var(--gray-50);
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: var(--amber-500); box-shadow: 0 0 0 3px rgba(245,158,11,0.1);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 500px) { .form-row { grid-template-columns: 1fr; } }
+    .submit-btn {
+      width: 100%; padding: 1rem; background: var(--amber-600); color: white;
+      border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; margin-top: 0.5rem;
+    }
+    .submit-btn:hover { background: var(--amber-700); transform: translateY(-1px); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .form-note { text-align: center; margin-top: 1rem; font-size: 0.8rem; color: var(--gray-400); }
+    .form-success {
+      display: none; text-align: center; padding: 2rem;
+    }
+    .form-success.show { display: block; }
+    .form-success h3 { color: var(--emerald-600); font-size: 1.3rem; margin-bottom: 0.5rem; }
+    .form-success p { color: var(--gray-500); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--gray-900); color: var(--gray-400); text-align: center;
+      padding: 2rem 1rem; font-size: 0.85rem;
+    }
+    footer a { color: var(--amber-400); text-decoration: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .stats-bar { gap: 1.5rem; }
+      .stat-value { font-size: 1.4rem; }
+      section { padding: 3rem 1rem; }
+      .form-container { padding: 1.5rem; }
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .animate { animation: fadeInUp 0.6s ease-out forwards; opacity: 0; }
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+  </style>
+</head>
+<body>
+
+  <!-- ════════════ HERO ════════════ -->
+  <section class="hero" id="inicio">
+    <div class="hero-content">
+      <div class="hero-badge animate">⛏️ PARA PEQUEÑA Y MEDIANA MINERÍA</div>
+      <h1 class="animate delay-1">Controla tu faena<br>desde el <span>celular</span></h1>
+      <p class="animate delay-2">Report Mina calcula costos, ingresos y margen operacional de cada punto de explotación en tiempo real. Sin papel, sin Excel, sin perder plata.</p>
+      <div class="hero-cta animate delay-3">
+        <a href="#registro" class="btn btn-primary">Empezar gratis por 14 días →</a>
+        <a href="#funciones" class="btn btn-outline">Ver funciones</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ STATS ════════════ -->
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-value">100%</div><div class="stat-label">Desde el celular</div></div>
+    <div class="stat"><div class="stat-value">$0</div><div class="stat-label">Infraestructura</div></div>
+    <div class="stat"><div class="stat-value">5 min</div><div class="stat-label">Setup inicial</div></div>
+    <div class="stat"><div class="stat-value">24/7</div><div class="stat-label">Funciona offline</div></div>
+  </div>
+
+  <!-- ════════════ FUNCIONES ════════════ -->
+  <section id="funciones">
+    <div class="container">
+      <div class="section-title">
+        <h2>Todo lo que necesitas para controlar tu mina</h2>
+        <p>Diseñado por y para operaciones de pequeña minería en Chile</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card animate">
+          <div class="feature-icon">📋</div>
+          <h3>Reporte diario completo</h3>
+          <p>Asistencia, perforación, tronadura, carguío, transporte y combustible. Todo en un solo lugar.</p>
+        </div>
+        <div class="feature-card animate delay-1">
+          <div class="feature-icon">💰</div>
+          <h3>Margen en tiempo real</h3>
+          <p>Ve el resultado operacional del día mientras ingresas datos. Sabrás al instante si estás ganando o perdiendo.</p>
+        </div>
+        <div class="feature-card animate delay-2">
+          <div class="feature-icon">⛏️</div>
+          <h3>Por punto de explotación</h3>
+          <p>Costos e ingresos desglosados por cada punto. Identifica cuáles son rentables y cuáles no.</p>
+        </div>
+        <div class="feature-card animate delay-3">
+          <div class="feature-icon">🧨</div>
+          <h3>Control de explosivos</h3>
+          <p>ANFO, emulsión, cordón detonante, detonadores. Registra consumo por disparo con costo automático.</p>
+        </div>
+        <div class="feature-card animate delay-4">
+          <div class="feature-icon">📱</div>
+          <h3>Hecho para el terreno</h3>
+          <p>Botones grandes, funciona sin internet, formato chileno ($CLP). Pensado para usar con guantes y bajo el sol.</p>
+        </div>
+        <div class="feature-card animate delay-4">
+          <div class="feature-icon">🔒</div>
+          <h3>Datos seguros y privados</h3>
+          <p>Tus datos se almacenan en tu propia cuenta. Nadie más tiene acceso. Cifrado y respaldado automáticamente.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ CÓMO FUNCIONA ════════════ -->
+  <section style="background: var(--gray-100);">
+    <div class="container">
+      <div class="section-title">
+        <h2>Así de simple</h2>
+        <p>El jefe de turno registra todo desde su celular durante el día</p>
+      </div>
+      <div class="steps">
+        <div class="step animate">
+          <div class="step-number">1</div>
+          <div><h3>Marca la asistencia</h3><p>Check de presentes, horas extra y observaciones. El costo de personal se calcula solo.</p></div>
+        </div>
+        <div class="step animate delay-1">
+          <div class="step-number">2</div>
+          <div><h3>Registra las operaciones</h3><p>Perforación, disparos con sus explosivos, ciclos de carguío y transporte. Por cada punto de explotación.</p></div>
+        </div>
+        <div class="step animate delay-2">
+          <div class="step-number">3</div>
+          <div><h3>Ingresa combustible y gastos</h3><p>Diésel por máquina y cualquier gasto adicional del día.</p></div>
+        </div>
+        <div class="step animate delay-3">
+          <div class="step-number">4</div>
+          <div><h3>Ve el resultado al instante</h3><p>Ingresos estimados por venta de mineral menos todos los costos. Verde o rojo — sin ambigüedad.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ PRECIOS ════════════ -->
+  <section class="pricing-section" id="precios">
+    <div class="container">
+      <div class="section-title">
+        <h2>Planes simples, sin letra chica</h2>
+        <p>14 días gratis en cualquier plan. Sin tarjeta de crédito.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div class="price-name">Básico</div>
+          <div class="price-value">$29.990 <span>/mes</span></div>
+          <div class="price-desc">Para faenas con 1 punto de explotación</div>
+          <ul class="price-features">
+            <li>1 punto de explotación</li>
+            <li>Hasta 10 personas</li>
+            <li>5 maquinarias</li>
+            <li>Reporte diario completo</li>
+            <li>Datos en la nube</li>
+          </ul>
+          <button class="price-btn price-btn-outline" onclick="document.getElementById('registro').scrollIntoView({behavior:'smooth'})">Probar 14 días gratis</button>
+        </div>
+        <div class="price-card featured">
+          <div class="price-name">Profesional</div>
+          <div class="price-value">$59.990 <span>/mes</span></div>
+          <div class="price-desc">Para faenas con múltiples puntos</div>
+          <ul class="price-features">
+            <li>Puntos ilimitados</li>
+            <li>Personal ilimitado</li>
+            <li>Maquinarias ilimitadas</li>
+            <li>Histórico y análisis</li>
+            <li>Exportación PDF y Excel</li>
+            <li>Soporte prioritario</li>
+          </ul>
+          <button class="price-btn price-btn-primary" onclick="document.getElementById('registro').scrollIntoView({behavior:'smooth'})">Probar 14 días gratis</button>
+        </div>
+        <div class="price-card">
+          <div class="price-name">Empresa</div>
+          <div class="price-value">$149.990 <span>/mes</span></div>
+          <div class="price-desc">Múltiples faenas + dashboard central</div>
+          <ul class="price-features">
+            <li>Todo lo de Profesional</li>
+            <li>Múltiples faenas</li>
+            <li>Dashboard centralizado</li>
+            <li>Roles y permisos</li>
+            <li>API de integración</li>
+            <li>Soporte dedicado</li>
+          </ul>
+          <button class="price-btn price-btn-outline" onclick="document.getElementById('registro').scrollIntoView({behavior:'smooth'})">Contactar ventas</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ FORMULARIO DE REGISTRO ════════════ -->
+  <section class="form-section" id="registro">
+    <div class="container">
+      <div class="section-title">
+        <h2>Empieza tu prueba gratuita</h2>
+        <p>14 días gratis, sin tarjeta de crédito. Te configuramos todo.</p>
+      </div>
+      <div class="form-container">
+        <form id="registroForm" onsubmit="handleSubmit(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nombre">Nombre completo *</label>
+              <input type="text" id="nombre" name="nombre" required placeholder="Juan Pérez">
+            </div>
+            <div class="form-group">
+              <label for="cargo">Cargo</label>
+              <input type="text" id="cargo" name="cargo" placeholder="Jefe de mina, Gerente, etc.">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="email">Email *</label>
+              <input type="email" id="email" name="email" required placeholder="juan@empresa.cl">
+            </div>
+            <div class="form-group">
+              <label for="telefono">Teléfono *</label>
+              <input type="tel" id="telefono" name="telefono" required placeholder="+56 9 1234 5678">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="faena">Nombre de la faena *</label>
+            <input type="text" id="faena" name="faena" required placeholder="Ej: Mina El Cobre, Faena Los Pelambres">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="region">Región</label>
+              <select id="region" name="region">
+                <option value="">Seleccionar</option>
+                <option>Arica y Parinacota</option><option>Tarapacá</option><option>Antofagasta</option>
+                <option>Atacama</option><option>Coquimbo</option><option>Valparaíso</option>
+                <option>O'Higgins</option><option>Maule</option><option>Ñuble</option>
+                <option>Biobío</option><option>Araucanía</option><option>Los Ríos</option>
+                <option>Los Lagos</option><option>Aysén</option><option>Magallanes</option>
+                <option>Metropolitana</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mineral">Mineral principal</label>
+              <select id="mineral" name="mineral">
+                <option value="">Seleccionar</option>
+                <option>Cobre</option><option>Oro</option><option>Plata</option>
+                <option>Hierro</option><option>Litio</option><option>Otro</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="personas">N° de personas en faena</label>
+              <select id="personas" name="personas">
+                <option value="">Seleccionar</option>
+                <option>1-10</option><option>11-30</option><option>31-50</option><option>50+</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="plan">Plan de interés</label>
+              <select id="plan" name="plan">
+                <option value="profesional">Profesional ($59.990/mes)</option>
+                <option value="basico">Básico ($29.990/mes)</option>
+                <option value="empresa">Empresa ($149.990/mes)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="mensaje">Comentario (opcional)</label>
+            <textarea id="mensaje" name="mensaje" rows="2" placeholder="Cuéntanos sobre tu operación o qué necesitas..."></textarea>
+          </div>
+          <button type="submit" class="submit-btn" id="submitBtn">Solicitar prueba gratuita →</button>
+          <p class="form-note">Te contactaremos en menos de 24 horas para configurar tu cuenta.</p>
+        </form>
+        <div class="form-success" id="formSuccess">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
+          <h3>Registro recibido</h3>
+          <p>Te contactaremos a la brevedad para configurar tu cuenta de Report Mina. Revisa tu email.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ FOOTER ════════════ -->
+  <footer>
+    <p>⛏️ <strong>Report Mina</strong> — Control operacional para pequeña minería</p>
+    <p style="margin-top: 0.5rem;">Contacto: <a href="mailto:zeryan.guerra@gmail.com">zeryan.guerra@gmail.com</a></p>
+    <p style="margin-top: 0.5rem; font-size: 0.75rem;">© 2026 Report Mina. Todos los derechos reservados.</p>
+  </footer>
+
+  <!-- ════════════ SCRIPT: GOOGLE SHEETS INTEGRATION ════════════ -->
+  <script>
+    /*
+     * INTEGRACIÓN CON GOOGLE SHEETS (sin backend)
+     * ─────────────────────────────────────────────
+     *
+     * INSTRUCCIONES PARA CONECTAR:
+     *
+     * 1. Crea una Google Sheet nueva: docs.google.com/spreadsheets
+     * 2. Ponle estas columnas en la fila 1:
+     *    fecha | nombre | cargo | email | telefono | faena | region | mineral | personas | plan | mensaje
+     * 3. Ve a Extensiones → Apps Script
+     * 4. Pega este código:
+     *
+     *    function doPost(e) {
+     *      var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+     *      var data = JSON.parse(e.postData.contents);
+     *      sheet.appendRow([
+     *        new Date().toLocaleString('es-CL'),
+     *        data.nombre, data.cargo, data.email, data.telefono,
+     *        data.faena, data.region, data.mineral, data.personas,
+     *        data.plan, data.mensaje
+     *      ]);
+     *      return ContentService.createTextOutput(JSON.stringify({status: 'ok'}))
+     *        .setMimeType(ContentService.MimeType.JSON);
+     *    }
+     *
+     * 5. Click "Implementar" → "Nueva implementación"
+     * 6. Tipo: "Aplicación web"
+     * 7. Ejecutar como: "Yo"
+     * 8. Quién tiene acceso: "Cualquier persona"
+     * 9. Click "Implementar" → Copia la URL
+     * 10. Reemplaza GOOGLE_SCRIPT_URL abajo con tu URL
+     */
+
+    // ← REEMPLAZA CON TU URL DE GOOGLE APPS SCRIPT
+    const GOOGLE_SCRIPT_URL = '';
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const form = document.getElementById('registroForm');
+      const success = document.getElementById('formSuccess');
+
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+
+      const data = {
+        nombre: document.getElementById('nombre').value,
+        cargo: document.getElementById('cargo').value,
+        email: document.getElementById('email').value,
+        telefono: document.getElementById('telefono').value,
+        faena: document.getElementById('faena').value,
+        region: document.getElementById('region').value,
+        mineral: document.getElementById('mineral').value,
+        personas: document.getElementById('personas').value,
+        plan: document.getElementById('plan').value,
+        mensaje: document.getElementById('mensaje').value,
+      };
+
+      try {
+        if (GOOGLE_SCRIPT_URL) {
+          await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+          });
+        } else {
+          console.log('REGISTRO (sin Google Sheets conectado):', data);
+        }
+        form.style.display = 'none';
+        success.classList.add('show');
+      } catch (err) {
+        // Incluso si falla, mostrar éxito (no-cors no permite leer respuesta)
+        form.style.display = 'none';
+        success.classList.add('show');
+      }
+    }
+
+    // Animaciones al scroll
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.animationPlayState = 'running';
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.animate').forEach(el => {
+      el.style.animationPlayState = 'paused';
+      observer.observe(el);
+    });
+  </script>
+
+</body>
+</html>
